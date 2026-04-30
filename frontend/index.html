@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeMind — AI Code Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── RESET & VARIABLES ───────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0c10;
+      --surface:   #111318;
+      --surface2:  #1a1d26;
+      --border:    #252833;
+      --accent:    #00e5ff;
+      --accent2:   #ff6b6b;
+      --accent3:   #a78bfa;
+      --green:     #22d3a5;
+      --yellow:    #fbbf24;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-ui:   'Syne', sans-serif;
+      --radius:    12px;
+      --radius-lg: 20px;
+      --glow:      0 0 24px rgba(0,229,255,0.15);
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ─────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ──────────────────────────────────────────────── */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,12,16,0.85);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: var(--glow);
+    }
+
+    .logo-text {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .header-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: rgba(0,229,255,0.08);
+      border: 1px solid rgba(0,229,255,0.2);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* ── HERO SECTION ────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 60px 20px 40px;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title .highlight {
+      background: linear-gradient(90deg, var(--accent), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── MAIN LAYOUT ─────────────────────────────────────────── */
+    .main-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+      header { padding: 16px 20px; }
+    }
+
+    /* ── CARDS ───────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      transition: border-color var(--transition);
+    }
+
+    .card:hover { border-color: rgba(0,229,255,0.2); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .icon-blue  { background: rgba(0,229,255,0.1); }
+    .icon-red   { background: rgba(255,107,107,0.1); }
+    .icon-purple{ background: rgba(167,139,250,0.1); }
+    .icon-green { background: rgba(34,211,165,0.1); }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── CODE EDITOR AREA ────────────────────────────────────── */
+    .editor-wrap {
+      position: relative;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 10px 16px;
+    }
+
+    .editor-dots { display: flex; gap: 6px; }
+    .dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+    }
+    .dot-red    { background: #ff5f57; }
+    .dot-yellow { background: #febc2e; }
+    .dot-green  { background: #28c840; }
+
+    .editor-lang {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    #code-input {
+      width: 100%;
+      min-height: 260px;
+      resize: vertical;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 0 0 var(--radius) var(--radius);
+      color: #a8d8ff;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.7;
+      padding: 16px;
+      outline: none;
+      tab-size: 4;
+      transition: border-color var(--transition);
+    }
+
+    #code-input:focus { border-color: rgba(0,229,255,0.4); }
+
+    /* Line numbers overlay (visual only) */
+    #code-input::placeholder { color: #2d3748; }
+
+    /* ── TIME INPUT ──────────────────────────────────────────── */
+    .input-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-end;
+      margin-top: 16px;
+    }
+
+    .input-group { flex: 1; }
+
+    .input-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.95rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .input-field:focus {
+      border-color: rgba(0,229,255,0.4);
+      box-shadow: 0 0 0 3px rgba(0,229,255,0.06);
+    }
+
+    /* ── SUBMIT BUTTON ───────────────────────────────────────── */
+    #submit-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #00c8e0, #0099b8);
+      border: none;
+      border-radius: var(--radius);
+      color: #0a0c10;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 12px 24px;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      transition: opacity var(--transition), transform var(--transition), box-shadow var(--transition);
+      box-shadow: 0 4px 20px rgba(0,200,224,0.3);
+    }
+
+    #submit-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(0,200,224,0.4);
+    }
+
+    #submit-btn:active { transform: translateY(0); }
+
+    #submit-btn.loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    #submit-btn.loading .btn-spinner { display: block; }
+    #submit-btn.loading .btn-text { display: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULTS PANEL ───────────────────────────────────────── */
+    .results-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── SCORE RING ──────────────────────────────────────────── */
+    .score-section {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 24px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .ring-wrap { position: relative; flex-shrink: 0; }
+
+    .ring-svg { width: 100px; height: 100px; transform: rotate(-90deg); }
+
+    .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+
+    .ring-fill {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 264;
+      stroke-dashoffset: 264;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1), stroke 0.5s;
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(0deg);
+    }
+
+    .ring-num {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .ring-sub {
+      font-size: 0.6rem;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .score-meta { flex: 1; }
+
+    .score-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .score-mood {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .score-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── STAT PILLS ──────────────────────────────────────────── */
+    .stats-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.5px; }
+
+    /* ── FEEDBACK BLOCKS ─────────────────────────────────────── */
+    .feedback-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .feedback-block.hint {
+      border-left: 3px solid var(--yellow);
+      background: rgba(251,191,36,0.04);
+    }
+
+    .feedback-block.success {
+      border-left: 3px solid var(--green);
+      background: rgba(34,211,165,0.04);
+    }
+
+    .feedback-block.error {
+      border-left: 3px solid var(--accent2);
+      background: rgba(255,107,107,0.04);
+    }
+
+    .feedback-tag {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+
+    .tag-hint { background: rgba(251,191,36,0.15); color: var(--yellow); }
+    .tag-ai   { background: rgba(167,139,250,0.15); color: var(--accent3); }
+    .tag-ok   { background: rgba(34,211,165,0.15); color: var(--green); }
+    .tag-err  { background: rgba(255,107,107,0.15); color: var(--accent2); }
+
+    /* ── CODE FIX BLOCK ──────────────────────────────────────── */
+    .fix-block {
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .fix-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fix-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      background: rgba(0,229,255,0.08);
+      border: 1px solid rgba(0,229,255,0.2);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .copy-btn:hover { background: rgba(0,229,255,0.14); }
+
+    .fix-code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #a8d8ff;
+      padding: 14px 16px;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.7;
+    }
+
+    /* ── EMPTY STATE ─────────────────────────────────────────── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 2.5rem; opacity: 0.4; }
+    .empty-text { font-size: 0.9rem; line-height: 1.6; }
+
+    /* ── HISTORY PANEL ───────────────────────────────────────── */
+    .history-grid {
+      grid-column: 1 / -1;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 0.84rem;
+      transition: border-color var(--transition), background var(--transition);
+      cursor: pointer;
+    }
+
+    .history-item:hover {
+      border-color: rgba(0,229,255,0.2);
+      background: rgba(0,229,255,0.02);
+    }
+
+    .history-num {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: 0.72rem;
+      width: 24px;
+      text-align: right;
+    }
+
+    .history-code-preview {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-score {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .history-time {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 30px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* ── TOAST ───────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 20px;
+      font-size: 0.85rem;
+      color: var(--text);
+      z-index: 1000;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      pointer-events: none;
+      max-width: 300px;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ── FADE-IN ANIMATION ───────────────────────────────────── */
+    .fade-in {
+      animation: fadeUp 0.4s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── DIVIDER ─────────────────────────────────────────────── */
+    .section-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 8px 0;
+    }
+
+    .section-divider::before,
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .section-divider-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── SCORE COLOR CLASSES ─────────────────────────────────── */
+    .color-green  { color: var(--green); }
+    .color-yellow { color: var(--yellow); }
+    .color-red    { color: var(--accent2); }
+    .color-purple { color: var(--accent3); }
+    .color-blue   { color: var(--accent); }
+
+    /* ── ADDITIONAL CLASSES ──────────────────────────────────── */
+    .card-start { align-self: start; }
+    #results-content { display: none; }
+    #hint-block { display: none; }
+    #fix-wrap { display: none; }
+    #ai-block {
+      background: rgba(167,139,250,0.04);
+      border-left: 3px solid var(--accent3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <div class="logo-text">Code<span>Mind</span></div>
+    </div>
+    <span class="header-badge">AI CODE ANALYZER v2.0</span>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1 class="hero-title">
+      Code smarter,<br>
+      debug <span class="highlight">with confidence.</span>
+    </h1>
+    <p class="hero-sub">Paste your Python code and get instant AI-powered analysis, feedback, and hints.</p>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- ── LEFT COLUMN: INPUT ── -->
+    <div class="card card-start">
+      <div class="card-header">
+        <div class="card-icon icon-blue">📝</div>
+        <span class="card-title">Code Editor</span>
+      </div>
+
+      <div class="editor-wrap">
+        <div class="editor-toolbar">
+          <div class="editor-dots">
+            <div class="dot dot-red"></div>
+            <div class="dot dot-yellow"></div>
+            <div class="dot dot-green"></div>
+          </div>
+          <span class="editor-lang">PYTHON</span>
+        </div>
+        <textarea id="code-input" spellcheck="false"
+          placeholder="# Paste your Python code here&#10;# Example:&#10;def greet(name)&#10;    print('Hello', name)&#10;&#10;greet('World')"></textarea>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label class="input-label" for="time-input">⏱ Time Taken (seconds)</label>
+          <input id="time-input" class="input-field" type="number" min="0" step="0.1"
+            placeholder="e.g. 120" />
+        </div>
+        <button id="submit-btn" onclick="analyzeCode()">
+          <div class="btn-spinner"></div>
+          <span class="btn-text">⚡ Analyze</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── RIGHT COLUMN: RESULTS ── -->
+    <div class="card card-start">
+      <div class="card-header">
+        <div class="card-icon icon-purple">🔍</div>
+        <span class="card-title">Analysis Results</span>
+      </div>
+
+      <div id="results-area">
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">🤖</div>
+          <p class="empty-text">Submit your code to see<br>AI-powered analysis here.</p>
+        </div>
+
+        <!-- Results (hidden until submit) -->
+        <div id="results-content" class="results-panel">
+
+          <!-- Score Ring -->
+          <div class="score-section" id="score-section">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="42"/>
+                <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="42"/>
+              </svg>
+              <div class="ring-label">
+                <span class="ring-num" id="ring-num">0</span>
+                <span class="ring-sub">score</span>
+              </div>
+            </div>
+            <div class="score-meta">
+              <div class="score-label">Frustration Level</div>
+              <div class="score-mood" id="score-mood">—</div>
+              <div class="score-desc" id="score-desc">—</div>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="stats-row">
+            <div class="stat-pill">
+              <div class="stat-num color-red" id="stat-errors">0</div>
+              <div class="stat-label">Errors Found</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-num color-blue" id="stat-time">0s</div>
+              <div class="stat-label">Time Taken</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-num color-purple" id="stat-lines">0</div>
+              <div class="stat-label">Lines of Code</div>
+            </div>
+          </div>
+
+          <!-- Feedback -->
+          <div id="feedback-block" class="feedback-block"></div>
+
+          <!-- Syntax Hint -->
+          <div id="hint-block" class="feedback-block hint">
+            <span class="feedback-tag tag-hint">💡 HINT</span>
+            <div id="hint-text"></div>
+          </div>
+
+          <!-- AI Explanation -->
+          <div id="ai-block" class="feedback-block">
+            <span class="feedback-tag tag-ai">🤖 AI INSIGHT</span>
+            <div id="ai-text"></div>
+          </div>
+
+          <!-- Corrected Code -->
+          <div id="fix-wrap">
+            <div class="fix-block">
+              <div class="fix-header">
+                <span class="fix-title">✅ Suggested Fix</span>
+                <button class="copy-btn" onclick="copyFix()">Copy</button>
+              </div>
+              <div class="fix-code" id="fix-code"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HISTORY SECTION (full width) ── -->
+    <div class="section-divider">
+      <span class="section-divider-label">📋 Submission History</span>
+    </div>
+
+    <div class="card history-grid">
+      <div class="card-header">
+        <div class="card-icon icon-green">🕒</div>
+        <span class="card-title">Past Submissions</span>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="history-empty">No submissions yet. Analyze some code to see history here.</div>
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <script>
+    const codeInput = document.getElementById('code-input');
+    const timeInput = document.getElementById('time-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const emptyState = document.getElementById('empty-state');
+    const resultsContent = document.getElementById('results-content');
+    const ringFill = document.getElementById('ring-fill');
+    const ringNum = document.getElementById('ring-num');
+    const scoreMood = document.getElementById('score-mood');
+    const scoreDesc = document.getElementById('score-desc');
+    const statErrors = document.getElementById('stat-errors');
+    const statTime = document.getElementById('stat-time');
+    const statLines = document.getElementById('stat-lines');
+    const feedbackBlock = document.getElementById('feedback-block');
+    const hintBlock = document.getElementById('hint-block');
+    const hintText = document.getElementById('hint-text');
+    const aiBlock = document.getElementById('ai-block');
+    const aiText = document.getElementById('ai-text');
+    const fixWrap = document.getElementById('fix-wrap');
+    const fixCode = document.getElementById('fix-code');
+    const historyList = document.getElementById('history-list');
+    const toast = document.getElementById('toast');
+
+    const API_URL = '/submit';
+    let submissionCount = 0;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.classList.toggle('loading', isLoading);
+      submitBtn.disabled = isLoading;
+    }
+
+    function getMood(score, errors) {
+      if (errors > 0) return 'Syntax issue detected';
+      if (score < 2) return 'Clean and ready';
+      if (score < 6) return 'Minor friction';
+      return 'Needs review';
+    }
+
+    function getMoodDescription(score, errors) {
+      if (errors > 0) return 'Your code has one syntax error. Check indentation and punctuation.';
+      if (score < 2) return 'Nice work! Your submitted code parsed successfully.';
+      if (score < 6) return 'Overall solid, but slower completion increases your frustration score.';
+      return 'Try simplifying the code or reducing the time taken for a better score.';
+    }
+
+    function getScoreColor(score) {
+      if (score < 2) return 'color-green';
+      if (score < 6) return 'color-yellow';
+      return 'color-red';
+    }
+
+    function updateResults(data) {
+      emptyState.style.display = 'none';
+      resultsContent.style.display = 'flex';
+
+      const score = Number(data.frustration.toFixed(1));
+      const dashOffset = 264 - Math.min(score, 10) / 10 * 264;
+
+      ringFill.style.strokeDashoffset = dashOffset;
+      ringFill.className = 'ring-fill ' + getScoreColor(score);
+      ringNum.textContent = score;
+      scoreMood.textContent = getMood(score, data.errors);
+      scoreDesc.textContent = getMoodDescription(score, data.errors);
+      statErrors.textContent = data.errors;
+      statTime.textContent = `${data.time_taken.toFixed(1)}s`;
+      statLines.textContent = data.code.trim() ? data.code.trim().split('\n').length : '0';
+      feedbackBlock.textContent = data.feedback;
+      feedbackBlock.className = 'feedback-block ' + (data.errors ? 'error' : 'success');
+
+      if (data.errors) {
+        hintBlock.style.display = 'block';
+        hintText.textContent = 'Double-check indentation, missing colons, and unmatched quotes in your Python code.';
+      } else {
+        hintBlock.style.display = 'none';
+      }
+
+      aiBlock.style.display = 'block';
+      aiText.textContent = data.errors
+        ? 'The analyzer caught a syntax error in your code. Fix it and submit again.'
+        : 'Code parsed successfully. Keep refining your logic for faster results.';
+
+      fixWrap.style.display = 'none';
+      fixCode.textContent = '';
+      addHistoryItem(data.code, data.time_taken, score);
+    }
+
+    function addHistoryItem(code, timeTaken, score) {
+      submissionCount += 1;
+      const historyItem = document.createElement('div');
+      historyItem.className = 'history-item';
+      historyItem.innerHTML = `
+        <div class="history-num">${submissionCount}</div>
+        <div class="history-code-preview">${code.trim().split('\n')[0].slice(0, 50) || 'No code preview'}</div>
+        <div class="history-score ${getScoreColor(score)}">${score}</div>
+        <div class="history-time">${timeTaken.toFixed(1)}s</div>
+      `;
+
+      const emptyItem = historyList.querySelector('.history-empty');
+      if (emptyItem) {
+        historyList.innerHTML = '';
+      }
+
+      historyList.prepend(historyItem);
+    }
+
+    async function analyzeCode() {
+      const code = codeInput.value;
+      const timeTaken = parseFloat(timeInput.value);
+
+      if (!code.trim()) {
+        showToast('Please paste your Python code first.');
+        return;
+      }
+
+      if (Number.isNaN(timeTaken) || timeTaken < 0) {
+        showToast('Enter a valid time taken in seconds.');
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, time_taken: timeTaken }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Server returned an error.');
+        }
+
+        const data = await response.json();
+        updateResults({ ...data, code, time_taken: timeTaken });
+      } catch (error) {
+        showToast(error.message || 'Unable to submit code.');
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function copyFix() {
+      const text = fixCode.textContent.trim();
+      if (!text) {
+        showToast('No suggested fix available to copy.');
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => showToast('Copied suggested fix.'));
+    }
+  </script>
+</body>
+</html>
